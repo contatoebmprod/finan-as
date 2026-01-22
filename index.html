@@ -1,0 +1,1706 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Budget Control Pro</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 10px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #00a8cc 0%, #005082 100%);
+            color: white;
+            padding: 30px 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .tabs {
+            display: flex;
+            background: #f5f5f5;
+            border-bottom: 2px solid #e0e0e0;
+            overflow-x: auto;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 15px 20px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+            min-width: 120px;
+        }
+
+        .tab-btn:hover {
+            background: rgba(0,168,204,0.1);
+            color: #00a8cc;
+        }
+
+        .tab-btn.active {
+            background: white;
+            color: #00a8cc;
+            border-bottom: 3px solid #00a8cc;
+            margin-bottom: -2px;
+        }
+
+        .content {
+            padding: 30px 20px;
+            min-height: 500px;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .category-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .category-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+
+        .category-icon {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .category-name {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .category-period {
+            font-size: 12px;
+            opacity: 0.8;
+            margin-bottom: 10px;
+        }
+
+        .progress-bar {
+            background: rgba(255,255,255,0.3);
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #51cf66;
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        .progress-fill.warning {
+            background: #feca57;
+        }
+
+        .progress-fill.danger {
+            background: #ff6b6b;
+        }
+
+        .category-stats {
+            font-size: 12px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal.active {
+            display: block;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 15px;
+        }
+
+        .modal-header h2 {
+            color: #333;
+            font-size: 22px;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 28px;
+            color: #999;
+            cursor: pointer;
+            transition: color 0.3s ease;
+        }
+
+        .close-btn:hover {
+            color: #333;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #00a8cc;
+        }
+
+        .icon-selector {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .icon-option {
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 24px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .icon-option:hover {
+            border-color: #00a8cc;
+            background: rgba(0,168,204,0.1);
+        }
+
+        .icon-option.selected {
+            border-color: #00a8cc;
+            background: rgba(0,168,204,0.2);
+            box-shadow: 0 0 10px rgba(0,168,204,0.3);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 25px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #00a8cc 0%, #005082 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,168,204,0.4);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .btn-danger {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #ee5a52;
+        }
+
+        .btn-small {
+            padding: 8px 15px;
+            font-size: 12px;
+            flex: none;
+        }
+
+        .quick-add {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+
+        .quick-add h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+
+        .quick-add-form {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr auto;
+            gap: 10px;
+            align-items: flex-end;
+        }
+
+        .quick-add-form input,
+        .quick-add-form select {
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .quick-add-form button {
+            padding: 12px 25px;
+        }
+
+        @media (max-width: 768px) {
+            .quick-add-form {
+                grid-template-columns: 1fr;
+            }
+
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .modal-content {
+                width: 95%;
+                margin: 20% auto;
+            }
+
+            .tab-btn {
+                min-width: 90px;
+                padding: 12px 15px;
+                font-size: 12px;
+            }
+        }
+
+        .category-details {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+
+        .details-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .detail-box {
+            background: rgba(255,255,255,0.1);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+
+        .detail-label {
+            font-size: 12px;
+            opacity: 0.8;
+            margin-bottom: 8px;
+        }
+
+        .detail-value {
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .transactions-list {
+            margin-top: 30px;
+        }
+
+        .transactions-list h3 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .transaction-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid #00a8cc;
+        }
+
+        .transaction-info {
+            flex: 1;
+        }
+
+        .transaction-desc {
+            color: #333;
+            font-weight: 600;
+            margin-bottom: 3px;
+        }
+
+        .transaction-date {
+            color: #999;
+            font-size: 12px;
+        }
+
+        .transaction-value {
+            color: #ff6b6b;
+            font-weight: 700;
+            font-size: 16px;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            margin-bottom: 30px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        table th {
+            background: #f5f5f5;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            color: #333;
+            border-bottom: 2px solid #e0e0e0;
+            font-size: 13px;
+        }
+
+        table td {
+            padding: 15px;
+            border-bottom: 1px solid #e0e0e0;
+            font-size: 14px;
+        }
+
+        table tbody tr:hover {
+            background: #f9f9f9;
+        }
+
+        .status-ok {
+            color: #51cf66;
+            font-weight: 600;
+            background: #f0fff4;
+            padding: 4px 8px;
+            border-radius: 4px;
+        }
+
+        .status-warning {
+            color: #feca57;
+            font-weight: 600;
+            background: #fffbf0;
+            padding: 4px 8px;
+            border-radius: 4px;
+        }
+
+        .status-alert {
+            color: #ff6b6b;
+            font-weight: 600;
+            background: #fff5f5;
+            padding: 4px 8px;
+            border-radius: 4px;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .chart-container {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .chart-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .bills-list {
+            display: grid;
+            gap: 15px;
+        }
+
+        .bill-card {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 5px solid #ff6b6b;
+            transition: all 0.3s ease;
+        }
+
+        .bill-card.paid {
+            border-left-color: #51cf66;
+            background: #f0fff4;
+        }
+
+        .bill-card:hover {
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .bill-info {
+            flex: 1;
+        }
+
+        .bill-category {
+            display: flex;
+            align-items: center;
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .bill-category span {
+            margin-left: 10px;
+            font-size: 14px;
+        }
+
+        .bill-date {
+            font-size: 12px;
+            color: #999;
+        }
+
+        .bill-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .bill-value {
+            font-size: 18px;
+            font-weight: 700;
+            color: #ff6b6b;
+            margin-right: 15px;
+            min-width: 100px;
+            text-align: right;
+        }
+
+        .bill-card.paid .bill-value {
+            color: #51cf66;
+        }
+
+        .status-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-badge.pending {
+            background: #fff5f5;
+            color: #ff6b6b;
+        }
+
+        .status-badge.paid {
+            background: #f0fff4;
+            color: #51cf66;
+        }
+
+        .bills-total {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .total-item h3 {
+            font-size: 12px;
+            opacity: 0.9;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .total-item .value {
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        .month-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            align-items: center;
+        }
+
+        .month-selector input[type="month"] {
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 50px 20px;
+            color: #999;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💰 Budget Control Pro</h1>
+            <p>Controle seus gastos de forma inteligente</p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="dashboard">Dashboard</button>
+            <button class="tab-btn" data-tab="categorias">Categorias</button>
+            <button class="tab-btn" data-tab="resumo">Resumo</button>
+            <button class="tab-btn" data-tab="contas">Contas a Pagar</button>
+            <button class="tab-btn" data-tab="compartilhar">Compartilhar</button>
+        </div>
+
+        <div class="content">
+            <div id="dashboard" class="tab-content active">
+                <div class="month-selector">
+                    <label>Mês:</label>
+                    <input type="month" id="dashboardMonth">
+                </div>
+                <div class="quick-add">
+                    <h3>➕ Adicionar Gasto Rápido</h3>
+                    <div class="quick-add-form">
+                        <select id="categorySelect"></select>
+                        <input type="number" id="expenseValue" placeholder="Valor (R$)" step="0.01" min="0">
+                        <input type="text" id="expenseDesc" placeholder="Descrição">
+                        <button class="btn-primary" onclick="addExpense()">Adicionar</button>
+                    </div>
+                </div>
+                <div id="categoriesContainer" class="dashboard-grid"></div>
+            </div>
+
+            <div id="categorias" class="tab-content">
+                <button class="btn-primary" onclick="openCategoryModal()" style="margin-bottom: 20px;">➕ Adicionar Nova Categoria</button>
+                <div id="categoryDetailsContainer"></div>
+            </div>
+
+            <div id="resumo" class="tab-content">
+                <div class="month-selector">
+                    <label>Mês:</label>
+                    <input type="month" id="summaryMonth">
+                </div>
+                <div class="charts-grid">
+                    <div class="chart-container">
+                        <div class="chart-title">Gasto vs Orçamento por Categoria</div>
+                        <canvas id="chartBudgetVsSpent"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <div class="chart-title">% Utilizado por Categoria</div>
+                        <canvas id="chartPercentUsed"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <div class="chart-title">Categorias que Passaram do Orçamento</div>
+                        <canvas id="chartExceeded"></canvas>
+                    </div>
+                </div>
+                <h3 style="color: #333; margin-bottom: 15px;">Análise Geral</h3>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Categoria</th>
+                                <th>Orçamento</th>
+                                <th>Gasto</th>
+                                <th>Restante</th>
+                                <th>% Utilizado</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="summaryTableBody"></tbody>
+                    </table>
+                </div>
+                <h3 style="color: #333; margin-bottom: 15px; margin-top: 30px;">Últimos Gastos</h3>
+                <div id="lastTransactionsContainer"></div>
+            </div>
+
+            <div id="contas" class="tab-content">
+                <button class="btn-primary" onclick="openBillModal()" style="margin-bottom: 20px;">➕ Adicionar Conta</button>
+                <div class="bills-total">
+                    <div class="total-item">
+                        <h3>Total de Débitos</h3>
+                        <div class="value" id="totalBills">R$ 0,00</div>
+                    </div>
+                    <div class="total-item">
+                        <h3>Total Pago</h3>
+                        <div class="value" id="totalPaid" style="color: #51cf66;">R$ 0,00</div>
+                    </div>
+                </div>
+                <div id="billsContainer" class="bills-list">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📋</div>
+                        <p>Nenhuma conta registrada</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="compartilhar" class="tab-content">
+                <div style="text-align: center; padding: 40px 20px;">
+                    <h2 style="color: #333; margin-bottom: 30px;">📱 Compartilhe o App</h2>
+                    
+                    <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 40px; border-radius: 15px; margin-bottom: 30px;">
+                        <p style="font-size: 18px; margin-bottom: 20px; font-weight: 600;">Copie o Link para Compartilhar</p>
+                        <div style="display: flex; gap: 10px; justify-content: center; align-items: center;">
+                            <input type="text" id="shareLink" readonly style="flex: 1; padding: 12px; border: none; border-radius: 8px; font-size: 14px; background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.3);" />
+                            <button class="btn-primary" onclick="copyToClipboard()" style="padding: 12px 25px;">📋 Copiar</button>
+                        </div>
+                        <p style="font-size: 12px; margin-top: 15px; opacity: 0.9;">Link copiado com sucesso! Cole no WhatsApp, email ou mensagem.</p>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;">
+                        <div style="background: #f8f9fa; padding: 25px; border-radius: 15px; border: 2px solid #e0e0e0;">
+                            <div style="font-size: 32px; margin-bottom: 15px;">📲</div>
+                            <h3 style="color: #333; margin-bottom: 10px;">iPhone/iOS</h3>
+                            <p style="color: #666; font-size: 14px; line-height: 1.6; margin-bottom: 15px;">
+                                1. Abra o link no Safari<br>
+                                2. Toque em Compartilhar<br>
+                                3. Selecione "Adicionar à Tela Inicial"<br>
+                                4. Pronto! Seu app está instalado
+                            </p>
+                            <button class="btn-primary btn-small" onclick="shareOnIOS()">Abrir no Safari</button>
+                        </div>
+
+                        <div style="background: #f8f9fa; padding: 25px; border-radius: 15px; border: 2px solid #e0e0e0;">
+                            <div style="font-size: 32px; margin-bottom: 15px;">🤖</div>
+                            <h3 style="color: #333; margin-bottom: 10px;">Android</h3>
+                            <p style="color: #666; font-size: 14px; line-height: 1.6; margin-bottom: 15px;">
+                                1. Abra o link no Chrome<br>
+                                2. Toque em ⋮ (menu)<br>
+                                3. Selecione "Instalar app"<br>
+                                4. Pronto! Seu app está instalado
+                            </p>
+                            <button class="btn-primary btn-small" onclick="shareOnAndroid()">Abrir no Chrome</button>
+                        </div>
+
+                        <div style="background: #f8f9fa; padding: 25px; border-radius: 15px; border: 2px solid #e0e0e0;">
+                            <div style="font-size: 32px; margin-bottom: 15px;">💬</div>
+                            <h3 style="color: #333; margin-bottom: 10px;">WhatsApp</h3>
+                            <p style="color: #666; font-size: 14px; line-height: 1.6; margin-bottom: 15px;">
+                                Compartilhe o link via WhatsApp para que seus amigos possam usar o app
+                            </p>
+                            <button class="btn-primary btn-small" onclick="shareOnWhatsApp()">Compartilhar no WhatsApp</button>
+                        </div>
+
+                        <div style="background: #f8f9fa; padding: 25px; border-radius: 15px; border: 2px solid #e0e0e0;">
+                            <div style="font-size: 32px; margin-bottom: 15px;">✉️</div>
+                            <h3 style="color: #333; margin-bottom: 10px;">Email</h3>
+                            <p style="color: #666; font-size: 14px; line-height: 1.6; margin-bottom: 15px;">
+                                Envie o link por email para compartilhar com qualquer pessoa
+                            </p>
+                            <button class="btn-primary btn-small" onclick="shareByEmail()">Compartilhar por Email</button>
+                        </div>
+
+                        <div style="background: #f8f9fa; padding: 25px; border-radius: 15px; border: 2px solid #e0e0e0;">
+                            <div style="font-size: 32px; margin-bottom: 15px;">🔗</div>
+                            <h3 style="color: #333; margin-bottom: 10px;">QR Code</h3>
+                            <p style="color: #666; font-size: 14px; line-height: 1.6; margin-bottom: 15px;">
+                                Escaneie o QR code para acessar o app instantaneamente
+                            </p>
+                            <button class="btn-primary btn-small" onclick="generateQRCode()">Gerar QR Code</button>
+                        </div>
+                    </div>
+
+                    <div id="qrCodeContainer" style="display: none; margin-top: 40px; text-align: center;">
+                        <h3 style="color: #333; margin-bottom: 20px;">📷 QR Code</h3>
+                        <div id="qrCode" style="background: white; padding: 20px; border-radius: 15px; display: inline-block; box-shadow: 0 5px 15px rgba(0,0,0,0.1);"></div>
+                        <p style="color: #666; font-size: 14px; margin-top: 15px;">Escaneie este QR code com seu celular para acessar o app</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="categoryModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">Nova Categoria</h2>
+                <button class="close-btn" onclick="closeCategoryModal()">&times;</button>
+            </div>
+            <form id="categoryForm" onsubmit="saveCategory(event)">
+                <div class="form-group">
+                    <label>Nome da Categoria</label>
+                    <input type="text" id="categoryName" required>
+                </div>
+                <div class="form-group">
+                    <label>Ícone</label>
+                    <div class="icon-selector" id="iconSelector"></div>
+                </div>
+                <div class="form-group">
+                    <label>Orçamento (R$)</label>
+                    <input type="number" id="categoryBudget" step="0.01" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label>Data de Início</label>
+                    <input type="date" id="categoryStartDate" required>
+                </div>
+                <div class="form-group">
+                    <label>Data de Fim</label>
+                    <input type="date" id="categoryEndDate" required>
+                </div>
+                <div class="btn-group">
+                    <button type="submit" class="btn-primary">Salvar Categoria</button>
+                    <button type="button" class="btn-secondary" onclick="closeCategoryModal()">Cancelar</button>
+                    <button type="button" class="btn-danger" id="deleteCategoryBtn" style="display:none;" onclick="deleteCategory()">Deletar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="billModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Adicionar Conta a Pagar</h2>
+                <button class="close-btn" onclick="closeBillModal()">&times;</button>
+            </div>
+            <form id="billForm" onsubmit="saveBill(event)">
+                <div class="form-group">
+                    <label>Nome da Conta</label>
+                    <input type="text" id="billName" placeholder="Ex: Água, Luz, Internet..." required>
+                </div>
+                <div class="form-group">
+                    <label>Valor (R$)</label>
+                    <input type="number" id="billValue" step="0.01" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label>Data de Vencimento</label>
+                    <input type="date" id="billDueDate" required>
+                </div>
+                <div class="btn-group">
+                    <button type="submit" class="btn-primary">Adicionar Conta</button>
+                    <button type="button" class="btn-secondary" onclick="closeBillModal()">Cancelar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const iconOptions = ['🍔', '🎬', '🚗', '🏠', '💊', '👕', '📚', '✈️', '⚽', '🎮', '💇', '🛒'];
+
+        let app = {
+            categories: [],
+            expenses: [],
+            bills: [],
+            currentMonth: new Date().toISOString().slice(0, 7),
+            editingCategoryId: null
+        };
+
+        function loadData() {
+            const saved = localStorage.getItem('budgetApp');
+            if (saved) {
+                app = JSON.parse(saved);
+            }
+            app.currentMonth = new Date().toISOString().slice(0, 7);
+        }
+
+        function saveData() {
+            localStorage.setItem('budgetApp', JSON.stringify(app));
+        }
+
+        function initIconSelector() {
+            const selector = document.getElementById('iconSelector');
+            selector.innerHTML = iconOptions.map(icon => 
+                `<div class="icon-option" onclick="selectIcon(this, '${icon}')">${icon}</div>`
+            ).join('');
+        }
+
+        function selectIcon(element, icon) {
+            document.querySelectorAll('.icon-option').forEach(el => el.classList.remove('selected'));
+            element.classList.add('selected');
+            document.getElementById('selectedIcon').value = icon;
+        }
+
+        function openCategoryModal(categoryId = null) {
+            document.getElementById('categoryForm').reset();
+            document.querySelectorAll('.icon-option').forEach(el => el.classList.remove('selected'));
+            document.getElementById('deleteCategoryBtn').style.display = 'none';
+            
+            if (categoryId) {
+                app.editingCategoryId = categoryId;
+                const category = app.categories.find(c => c.id === categoryId);
+                document.getElementById('modalTitle').textContent = 'Editar Categoria';
+                document.getElementById('categoryName').value = category.name;
+                document.getElementById('categoryBudget').value = category.budget;
+                document.getElementById('categoryStartDate').value = category.startDate;
+                document.getElementById('categoryEndDate').value = category.endDate;
+                
+                const iconEl = Array.from(document.querySelectorAll('.icon-option')).find(el => el.textContent === category.icon);
+                if (iconEl) iconEl.classList.add('selected');
+                
+                document.getElementById('deleteCategoryBtn').style.display = 'block';
+            } else {
+                app.editingCategoryId = null;
+                document.getElementById('modalTitle').textContent = 'Nova Categoria';
+                const today = new Date().toISOString().slice(0, 10);
+                document.getElementById('categoryStartDate').value = today;
+                const endOfMonth = new Date();
+                endOfMonth.setMonth(endOfMonth.getMonth() + 1, 0);
+                document.getElementById('categoryEndDate').value = endOfMonth.toISOString().slice(0, 10);
+                
+                document.querySelectorAll('.icon-option')[0].classList.add('selected');
+            }
+            
+            document.getElementById('categoryModal').classList.add('active');
+        }
+
+        function closeCategoryModal() {
+            document.getElementById('categoryModal').classList.remove('active');
+            app.editingCategoryId = null;
+        }
+
+        function saveCategory(e) {
+            e.preventDefault();
+            const selectedIcon = document.querySelector('.icon-option.selected');
+            const icon = selectedIcon ? selectedIcon.textContent : '🍔';
+            
+            const categoryData = {
+                id: app.editingCategoryId || Date.now().toString(),
+                name: document.getElementById('categoryName').value,
+                icon: icon,
+                budget: parseFloat(document.getElementById('categoryBudget').value),
+                startDate: document.getElementById('categoryStartDate').value,
+                endDate: document.getElementById('categoryEndDate').value,
+                month: app.currentMonth
+            };
+
+            if (app.editingCategoryId) {
+                const index = app.categories.findIndex(c => c.id === app.editingCategoryId);
+                app.categories[index] = categoryData;
+            } else {
+                app.categories.push(categoryData);
+            }
+
+            saveData();
+            closeCategoryModal();
+            updateDashboard();
+            updateCategoriesTab();
+        }
+
+        function deleteCategory() {
+            if (confirm('Tem certeza que deseja deletar esta categoria?')) {
+                app.categories = app.categories.filter(c => c.id !== app.editingCategoryId);
+                app.expenses = app.expenses.filter(e => e.categoryId !== app.editingCategoryId);
+                saveData();
+                closeCategoryModal();
+                updateDashboard();
+                updateCategoriesTab();
+            }
+        }
+
+        function addExpense() {
+            const categoryId = document.getElementById('categorySelect').value;
+            const value = parseFloat(document.getElementById('expenseValue').value);
+            const desc = document.getElementById('expenseDesc').value;
+
+            if (!categoryId || !value || value <= 0) {
+                alert('Preencha todos os campos corretamente');
+                return;
+            }
+
+            app.expenses.push({
+                id: Date.now().toString(),
+                categoryId,
+                value,
+                description: desc,
+                date: new Date().toISOString(),
+                month: app.currentMonth
+            });
+
+            saveData();
+            document.getElementById('categorySelect').value = '';
+            document.getElementById('expenseValue').value = '';
+            document.getElementById('expenseDesc').value = '';
+            updateDashboard();
+            updateCategoriesTab();
+        }
+
+        function getCategorySpent(categoryId, month) {
+            return app.expenses
+                .filter(e => e.categoryId === categoryId && e.month === month)
+                .reduce((sum, e) => sum + e.value, 0);
+        }
+
+        function updateDashboard() {
+            const month = document.getElementById('dashboardMonth').value || app.currentMonth;
+            document.getElementById('dashboardMonth').value = month;
+
+            const categoriesThisMonth = app.categories.filter(c => c.month === month);
+            const categorySelect = document.getElementById('categorySelect');
+            
+            categorySelect.innerHTML = categoriesThisMonth.map(c => 
+                `<option value="${c.id}">${c.icon} ${c.name}</option>`
+            ).join('');
+
+            const container = document.getElementById('categoriesContainer');
+            
+            if (categoriesThisMonth.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📂</div><p>Nenhuma categoria para este mês</p></div>';
+                return;
+            }
+
+            container.innerHTML = categoriesThisMonth.map(category => {
+                const spent = getCategorySpent(category.id, month);
+                const budget = parseFloat(category.budget || 0);
+                const remaining = budget - spent;
+                const percentage = budget > 0 ? (spent / budget) * 100 : 0;
+
+                let progressClass = '';
+                if (percentage > 100) progressClass = 'danger';
+                else if (percentage > 80) progressClass = 'warning';
+
+                return `
+                    <div class="category-card" onclick="showCategoryDetails('${category.id}', '${month}')">
+                        <div class="category-icon">${category.icon}</div>
+                        <div class="category-name">${category.name}</div>
+                        <div class="category-period">${category.startDate} até ${category.endDate}</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill ${progressClass}" style="width: ${Math.min(percentage, 100)}%"></div>
+                        </div>
+                        <div class="category-stats">
+                            <span>R$ ${spent.toFixed(2).replace('.', ',')}</span>
+                            <span>R$ ${budget.toFixed(2).replace('.', ',')}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function showCategoryDetails(categoryId, month) {
+            const category = app.categories.find(c => c.id === categoryId);
+            const spent = getCategorySpent(categoryId, month);
+            const budget = parseFloat(category.budget || 0);
+            const remaining = Math.max(0, budget - spent);
+            
+            const startDate = new Date(category.startDate);
+            const endDate = new Date(category.endDate);
+            const daysTotal = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24));
+            const daysRemaining = Math.ceil((endDate - new Date()) / (1000 * 60 * 60 * 24));
+            const dailyAllowance = budget / (daysTotal || 1);
+            const weeklyAllowance = dailyAllowance * 7;
+
+            const expenses = app.expenses.filter(e => e.categoryId === categoryId && e.month === month).slice(-10);
+
+            const container = document.getElementById('categoryDetailsContainer');
+            container.innerHTML = `
+                <div style="position: relative; margin-bottom: 30px;">
+                    <button class="btn-secondary btn-small" onclick="updateCategoriesTab()" style="margin-bottom: 20px;">← Voltar</button>
+                    
+                    <div class="category-details">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px;">
+                            <div>
+                                <div style="font-size: 48px; margin-bottom: 10px;">${category.icon}</div>
+                                <h2 style="font-size: 24px; margin-bottom: 5px;">${category.name}</h2>
+                                <p style="font-size: 14px; opacity: 0.9;">${category.startDate} até ${category.endDate}</p>
+                            </div>
+                            <button class="btn-secondary btn-small" onclick="openCategoryModal('${categoryId}')">Editar</button>
+                        </div>
+
+                        <div class="details-grid">
+                            <div class="detail-box">
+                                <div class="detail-label">Orçamento Total</div>
+                                <div class="detail-value">R$ ${budget.toFixed(2).replace('.', ',')}</div>
+                            </div>
+                            <div class="detail-box">
+                                <div class="detail-label">Gasto Total</div>
+                                <div class="detail-value">R$ ${spent.toFixed(2).replace('.', ',')}</div>
+                            </div>
+                            <div class="detail-box">
+                                <div class="detail-label">Saldo Restante</div>
+                                <div class="detail-value">R$ ${remaining.toFixed(2).replace('.', ',')}</div>
+                            </div>
+                            <div class="detail-box">
+                                <div class="detail-label">% Utilizado</div>
+                                <div class="detail-value">${budget > 0 ? ((spent / budget) * 100).toFixed(1) : 0}%</div>
+                            </div>
+                            <div class="detail-box">
+                                <div class="detail-label">Orçamento Diário</div>
+                                <div class="detail-value">R$ ${dailyAllowance.toFixed(2).replace('.', ',')}</div>
+                            </div>
+                            <div class="detail-box">
+                                <div class="detail-label">Orçamento Semanal</div>
+                                <div class="detail-value">R$ ${weeklyAllowance.toFixed(2).replace('.', ',')}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    ${expenses.length > 0 ? `
+                        <div class="transactions-list">
+                            <h3>Últimos Gastos</h3>
+                            ${expenses.reverse().map(exp => {
+                                const date = new Date(exp.date);
+                                return `
+                                    <div class="transaction-item">
+                                        <div class="transaction-info">
+                                            <div class="transaction-desc">${exp.description || 'Sem descrição'}</div>
+                                            <div class="transaction-date">${date.toLocaleDateString('pt-BR')} ${date.toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'})}</div>
+                                        </div>
+                                        <div class="transaction-value">- R$ ${exp.value.toFixed(2).replace('.', ',')}</div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        function updateCategoriesTab() {
+            const month = app.currentMonth;
+            const categoriesThisMonth = app.categories.filter(c => c.month === month);
+            const container = document.getElementById('categoryDetailsContainer');
+
+            if (categoriesThisMonth.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📂</div><p>Nenhuma categoria para este mês</p></div>';
+                return;
+            }
+
+            container.innerHTML = categoriesThisMonth.map(category => {
+                const spent = getCategorySpent(category.id, month);
+                const budget = parseFloat(category.budget || 0);
+                const remaining = budget - spent;
+                const percentage = budget > 0 ? (spent / budget) * 100 : 0;
+
+                let progressClass = '';
+                if (percentage > 100) progressClass = 'danger';
+                else if (percentage > 80) progressClass = 'warning';
+
+                return `
+                    <div class="category-card" style="margin-bottom: 15px; cursor: pointer;" onclick="showCategoryDetails('${category.id}', '${month}')">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                            <div style="flex: 1;">
+                                <div class="category-icon">${category.icon}</div>
+                                <div class="category-name">${category.name}</div>
+                                <div class="category-period">${category.startDate} até ${category.endDate}</div>
+                                <div class="progress-bar">
+                                    <div class="progress-fill ${progressClass}" style="width: ${Math.min(percentage, 100)}%"></div>
+                                </div>
+                                <div class="category-stats">
+                                    <span>Gasto: R$ ${spent.toFixed(2).replace('.', ',')}</span>
+                                    <span>Orçamento: R$ ${budget.toFixed(2).replace('.', ',')}</span>
+                                    <span>Restante: R$ ${Math.max(0, remaining).toFixed(2).replace('.', ',')}</span>
+                                </div>
+                            </div>
+                            <button class="btn-secondary btn-small" onclick="event.stopPropagation(); openCategoryModal('${category.id}')">Editar</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        let chartBudgetVsSpent = null;
+        let chartPercentUsed = null;
+        let chartExceeded = null;
+
+        function updateSummaryCharts(categoriesThisMonth, month) {
+            const labels = categoriesThisMonth.map(c => `${c.icon} ${c.name}`);
+            const budgets = categoriesThisMonth.map(c => parseFloat(c.budget || 0));
+            const spents = categoriesThisMonth.map(c => getCategorySpent(c.id, month));
+            const percents = budgets.map((b, i) => b > 0 ? (spents[i] / b) * 100 : 0);
+            
+            const exceededLabels = [];
+            const exceededValues = [];
+            percents.forEach((p, i) => {
+                if (p > 100) {
+                    exceededLabels.push(labels[i]);
+                    exceededValues.push(spents[i] - budgets[i]);
+                }
+            });
+
+            const ctx1 = document.getElementById('chartBudgetVsSpent');
+            if (ctx1) {
+                if (chartBudgetVsSpent) chartBudgetVsSpent.destroy();
+                chartBudgetVsSpent = new Chart(ctx1, {
+                    type: 'bar',
+                    data: {
+                        labels,
+                        datasets: [
+                            {
+                                label: 'Orçamento',
+                                data: budgets,
+                                backgroundColor: 'rgba(0,168,204,0.4)',
+                                borderColor: 'rgba(0,168,204,1)',
+                                borderWidth: 1
+                            },
+                            {
+                                label: 'Gasto',
+                                data: spents,
+                                backgroundColor: 'rgba(255,107,107,0.6)',
+                                borderColor: 'rgba(255,107,107,1)',
+                                borderWidth: 1
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: { position: 'bottom' }
+                        },
+                        scales: {
+                            y: { beginAtZero: true }
+                        }
+                    }
+                });
+            }
+
+            const ctx2 = document.getElementById('chartPercentUsed');
+            if (ctx2) {
+                if (chartPercentUsed) chartPercentUsed.destroy();
+                chartPercentUsed = new Chart(ctx2, {
+                    type: 'bar',
+                    data: {
+                        labels,
+                        datasets: [{
+                            label: '% Utilizado',
+                            data: percents,
+                            backgroundColor: percents.map(p =>
+                                p > 100 ? 'rgba(255,107,107,0.8)' :
+                                p > 80 ? 'rgba(254,202,87,0.8)' :
+                                         'rgba(81,207,102,0.8)'
+                            ),
+                            borderColor: 'rgba(150,150,150,0.7)',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: { display: false }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: Math.max(120, Math.ceil(Math.max(...percents, 0) / 10) * 10)
+                            }
+                        }
+                    }
+                });
+            }
+
+            const ctx3 = document.getElementById('chartExceeded');
+            if (ctx3) {
+                if (chartExceeded) chartExceeded.destroy();
+                chartExceeded = new Chart(ctx3, {
+                    type: 'bar',
+                    data: {
+                        labels: exceededLabels.length ? exceededLabels : ['Nenhuma'],
+                        datasets: [{
+                            label: 'Valor que excedeu (R$)',
+                            data: exceededLabels.length ? exceededValues : [0],
+                            backgroundColor: 'rgba(255,107,107,0.8)',
+                            borderColor: 'rgba(255,82,82,1)',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: { position: 'bottom' }
+                        },
+                        scales: {
+                            y: { beginAtZero: true }
+                        }
+                    }
+                });
+            }
+        }
+
+        function updateSummaryTab() {
+            const month = document.getElementById('summaryMonth').value || app.currentMonth;
+            document.getElementById('summaryMonth').value = month;
+
+            const categoriesThisMonth = app.categories.filter(c => c.month === month);
+            const tableBody = document.getElementById('summaryTableBody');
+
+            if (categoriesThisMonth.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 20px; color: #999;">Nenhuma categoria para este período</td></tr>';
+                updateSummaryCharts([], month);
+                updateLastTransactions(month);
+                return;
+            }
+
+            tableBody.innerHTML = categoriesThisMonth.map(category => {
+                const spent = getCategorySpent(category.id, month);
+                const budget = parseFloat(category.budget || 0);
+                const remaining = budget - spent;
+                const percentage = budget > 0 ? (spent / budget) * 100 : 0;
+
+                let statusClass = 'status-ok';
+                let statusText = 'OK';
+                if (percentage > 100) {
+                    statusClass = 'status-alert';
+                    statusText = 'Excedido';
+                } else if (percentage > 80) {
+                    statusClass = 'status-warning';
+                    statusText = 'Atenção';
+                }
+
+                return `
+                    <tr>
+                        <td><strong>${category.icon} ${category.name}</strong></td>
+                        <td>R$ ${budget.toFixed(2).replace('.', ',')}</td>
+                        <td style="color: #ff6b6b; font-weight: 600;">R$ ${spent.toFixed(2).replace('.', ',')}</td>
+                        <td>R$ ${Math.max(0, remaining).toFixed(2).replace('.', ',')}</td>
+                        <td>${percentage.toFixed(1)}%</td>
+                        <td><span class="${statusClass}">${statusText}</span></td>
+                    </tr>
+                `;
+            }).join('');
+
+            updateSummaryCharts(categoriesThisMonth, month);
+            updateLastTransactions(month);
+        }
+
+        function updateLastTransactions(month = app.currentMonth) {
+            const lastExpenses = app.expenses
+                .filter(e => e.month === month)
+                .sort((a, b) => new Date(b.date) - new Date(a.date))
+                .slice(0, 20);
+
+            const container = document.getElementById('lastTransactionsContainer');
+            
+            if (lastExpenses.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📊</div><p>Nenhuma transação neste período</p></div>';
+                return;
+            }
+
+            container.innerHTML = lastExpenses.map(exp => {
+                const category = app.categories.find(c => c.id === exp.categoryId);
+                const date = new Date(exp.date);
+                return `
+                    <div class="transaction-item">
+                        <div class="transaction-info">
+                            <div class="transaction-desc">${category.icon} ${category.name}</div>
+                            <div class="transaction-date">${date.toLocaleDateString('pt-BR')} - ${exp.description || 'Sem descrição'}</div>
+                        </div>
+                        <div class="transaction-value">- R$ ${exp.value.toFixed(2).replace('.', ',')}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openBillModal() {
+            document.getElementById('billForm').reset();
+            const today = new Date().toISOString().slice(0, 10);
+            document.getElementById('billDueDate').value = today;
+            document.getElementById('billModal').classList.add('active');
+        }
+
+        function closeBillModal() {
+            document.getElementById('billModal').classList.remove('active');
+        }
+
+        function saveBill(e) {
+            e.preventDefault();
+            
+            app.bills.push({
+                id: Date.now().toString(),
+                name: document.getElementById('billName').value,
+                value: parseFloat(document.getElementById('billValue').value),
+                dueDate: document.getElementById('billDueDate').value,
+                paid: false,
+                paidDate: null
+            });
+
+            saveData();
+            closeBillModal();
+            updateBillsTab();
+        }
+
+        function toggleBillPaid(billId) {
+            const bill = app.bills.find(b => b.id === billId);
+            bill.paid = !bill.paid;
+            bill.paidDate = bill.paid ? new Date().toISOString().slice(0, 10) : null;
+            saveData();
+            updateBillsTab();
+        }
+
+        function deleteBill(billId) {
+            if (confirm('Tem certeza que deseja deletar esta conta?')) {
+                app.bills = app.bills.filter(b => b.id !== billId);
+                saveData();
+                updateBillsTab();
+            }
+        }
+
+        function updateBillsTab() {
+            const container = document.getElementById('billsContainer');
+            const totalBills = app.bills.reduce((sum, b) => sum + b.value, 0);
+            const totalPaid = app.bills.filter(b => b.paid).reduce((sum, b) => sum + b.value, 0);
+
+            document.getElementById('totalBills').textContent = `R$ ${totalBills.toFixed(2).replace('.', ',')}`;
+            document.getElementById('totalPaid').textContent = `R$ ${totalPaid.toFixed(2).replace('.', ',')}`;
+
+            if (app.bills.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📋</div><p>Nenhuma conta registrada</p></div>';
+                return;
+            }
+
+            container.innerHTML = app.bills.map(bill => {
+                const date = new Date(bill.dueDate);
+                return `
+                    <div class="bill-card ${bill.paid ? 'paid' : ''}">
+                        <div class="bill-info">
+                            <div class="bill-category">
+                                ${bill.paid ? '✅' : '⏰'}
+                                <span>${bill.name}</span>
+                            </div>
+                            <div class="bill-date">Vencimento: ${date.toLocaleDateString('pt-BR')}</div>
+                        </div>
+                        <div class="bill-value">R$ ${bill.value.toFixed(2).replace('.', ',')}</div>
+                        <div class="status-badge ${bill.paid ? 'paid' : 'pending'}">
+                            ${bill.paid ? 'Pago' : 'Pendente'}
+                        </div>
+                        <div class="bill-actions">
+                            <button class="btn-small ${bill.paid ? 'btn-secondary' : 'btn-primary'}" onclick="toggleBillPaid('${bill.id}')">
+                                ${bill.paid ? 'Desfazer' : 'Marcar como Pago'}
+                            </button>
+                            <button class="btn-small btn-danger" onclick="deleteBill('${bill.id}')">Deletar</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tabName = btn.dataset.tab;
+                
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                
+                btn.classList.add('active');
+                document.getElementById(tabName).classList.add('active');
+
+                if (tabName === 'resumo') {
+                    setTimeout(() => updateSummaryTab(), 100);
+                } else if (tabName === 'categorias') {
+                    updateCategoriesTab();
+                } else if (tabName === 'contas') {
+                    updateBillsTab();
+                }
+            });
+        });
+
+        document.getElementById('dashboardMonth').addEventListener('change', updateDashboard);
+        document.getElementById('summaryMonth').addEventListener('change', updateSummaryTab);
+
+        loadData();
+        initIconSelector();
+        updateDashboard();
+
+        const form = document.getElementById('categoryForm');
+        const hiddenIcon = document.createElement('input');
+        hiddenIcon.type = 'hidden';
+        hiddenIcon.id = 'selectedIcon';
+        hiddenIcon.value = '🍔';
+        form.appendChild(hiddenIcon);
+
+        // Compartilhar - Setup link
+        function setupShareLink() {
+            const appUrl = 'https://budgetcontrol.pro';
+            document.getElementById('shareLink').value = appUrl;
+        }
+
+        function copyToClipboard() {
+            try {
+                const shareLink = document.getElementById('shareLink');
+                
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(shareLink.value).then(() => {
+                        const btn = event.target;
+                        const originalText = btn.textContent;
+                        btn.textContent = '✅ Copiado!';
+                        btn.style.background = '#51cf66';
+                        
+                        setTimeout(() => {
+                            btn.textContent = originalText;
+                            btn.style.background = '';
+                        }, 2000);
+                    }).catch(() => {
+                        fallbackCopyToClipboard();
+                    });
+                } else {
+                    fallbackCopyToClipboard();
+                }
+            } catch (err) {
+                console.error('Erro ao copiar:', err);
+            }
+        }
+
+        function fallbackCopyToClipboard() {
+            const shareLink = document.getElementById('shareLink');
+            const textarea = document.createElement('textarea');
+            textarea.value = shareLink.value;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            
+            const btn = event.target;
+            const originalText = btn.textContent;
+            btn.textContent = '✅ Copiado!';
+            btn.style.background = '#51cf66';
+            
+            setTimeout(() => {
+                btn.textContent = originalText;
+                btn.style.background = '';
+            }, 2000);
+        }
+
+        function shareOnIOS() {
+            const appUrl = window.location.href; // URL atual do app
+            
+            // Detectar se está no Safari
+            const isSafari = /Safari/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent);
+            
+            if (isSafari) {
+                // Já está no Safari, mostrar instruções com botão de ação
+                const instructionsHTML = `
+                    <div style="text-align: center; padding: 20px;">
+                        <h3>📱 Adicionar à Tela Inicial</h3>
+                        <p style="margin: 15px 0;">Siga os passos abaixo:</p>
+                        <ol style="text-align: left; display: inline-block;">
+                            <li style="margin: 10px 0;">Toque no ícone <strong>Compartilhar</strong> (seta para cima)</li>
+                            <li style="margin: 10px 0;">Role até encontrar <strong>"Adicionar à Tela Inicial"</strong></li>
+                            <li style="margin: 10px 0;">Confirme o nome e toque em <strong>Adicionar</strong></li>
+                        </ol>
+                        <p style="margin-top: 20px; color: #51cf66; font-weight: 600;">✅ Pronto! O app estará na sua tela inicial</p>
+                    </div>
+                `;
+                
+                // Usar alert simples por enquanto (mais compatível)
+                alert('📱 ADICIONAR À TELA INICIAL\n\n' +
+                      '1️⃣ Toque no ícone Compartilhar (⬆️)\n' +
+                      '2️⃣ Selecione "Adicionar à Tela Inicial"\n' +
+                      '3️⃣ Confirme\n\n' +
+                      '✅ Pronto! O app aparecerá na sua tela inicial como um ícone');
+            } else {
+                // Não está no Safari, abrir no Safari
+                const safariUrl = 'https://apps.apple.com/app/budget-control-pro';
+                window.open(safariUrl, '_blank');
+                
+                // Se não funcionar, tentar abrir a URL atual no Safari
+                setTimeout(() => {
+                    window.location.href = appUrl;
+                }, 500);
+            }
+        }
+
+        function shareOnAndroid() {
+            const appUrl = 'https://budgetcontrol.pro';
+            if (navigator.share) {
+                navigator.share({
+                    title: 'Budget Control Pro',
+                    text: 'Controle seus gastos com Budget Control Pro!',
+                    url: appUrl
+                });
+            } else {
+                window.location.href = appUrl;
+            }
+        }
+
+        function shareOnWhatsApp() {
+            const appUrl = 'https://budgetcontrol.pro';
+            const message = '🎉 Olá! Descobri um app incrível para controlar gastos! 💰\n\n' +
+                '💰 *Budget Control Pro*\n' +
+                'Controle seus gastos de forma inteligente\n\n' +
+                '✅ Dashboard inteligente\n' +
+                '✅ Gráficos de gastos\n' +
+                '✅ Controle de categorias\n' +
+                '✅ Contas a pagar\n' +
+                '✅ Funciona offline\n\n' +
+                '🔗 Acesse: ' + appUrl;
+            
+            const encodedMessage = encodeURIComponent(message);
+            window.open('https://wa.me/?text=' + encodedMessage, '_blank');
+        }
+
+        function shareByEmail() {
+            const appUrl = 'https://budgetcontrol.pro';
+            const subject = encodeURIComponent('💰 Budget Control Pro - Controle seus gastos');
+            const body = encodeURIComponent('Olá!\n\n' +
+                'Descobri um app incrível para controlar gastos: Budget Control Pro\n\n' +
+                'Características:\n' +
+                '✅ Dashboard inteligente\n' +
+                '✅ Gráficos de gastos por categoria\n' +
+                '✅ Controle flexível de categorias\n' +
+                '✅ Contas a pagar com status\n' +
+                '✅ Funciona completamente offline\n' +
+                '✅ Sem necessidade de cadastro\n\n' +
+                'Acesse: ' + appUrl + '\n\n' +
+                'Vem controlar seus gastos comigo!');
+            window.open('mailto:?subject=' + subject + '&body=' + body, '_blank');
+        }
+
+        function generateQRCode() {
+            const container = document.getElementById('qrCodeContainer');
+            const qrCodeDiv = document.getElementById('qrCode');
+            
+            if (container.style.display === 'none') {
+                container.style.display = 'block';
+                
+                qrCodeDiv.innerHTML = '';
+                
+                const appUrl = 'https://budgetcontrol.pro';
+                const qrScript = document.createElement('script');
+                qrScript.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+                
+                qrScript.onload = function() {
+                    qrCodeDiv.innerHTML = '';
+                    new QRCode(qrCodeDiv, {
+                        text: appUrl,
+                        width: 256,
+                        height: 256,
+                        colorDark: "#000000",
+                        colorLight: "#ffffff",
+                        correctLevel: QRCode.CorrectLevel.H
+                    });
+                };
+                
+                document.head.appendChild(qrScript);
+            } else {
+                container.style.display = 'none';
+            }
+        }
+
+        // Inicializar setup de compartilhamento
+        setupShareLink();
+    </script>
+</body>
+</html>
